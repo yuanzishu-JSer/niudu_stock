@@ -1,0 +1,18 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    environment:
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set a stable Better Auth secret}
+      DATABASE_URL: ${DATABASE_URL:?Set a MySQL URL reachable from the API container}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://127.0.0.1:8080}
+      TRUST_PROXY: '1'
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+    depends_on: [api]
+    ports: ["127.0.0.1:8080:80"]

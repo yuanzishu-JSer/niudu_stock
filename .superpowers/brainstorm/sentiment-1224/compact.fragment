@@ -1,0 +1,10 @@
+<article><header><strong>短线投机</strong><small>沪深 A 股 · 剔除 ST、*ST · 近 20 个交易日</small></header>
+<div class="mini"></div>
+<small>炸板率 = 触板后收盘未封住的家数 ÷ 触板家数。连板指连续至少两个交易日收盘涨停。小图各自使用独立刻度。</small></article>
+<style>
+#rev .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:14px 0}#rev .mini>div{padding:12px 10px;background:#f6f8fc;border-radius:8px}#rev .mini b{display:block;font-size:24px}#rev .mini svg{display:block;margin-top:10px}#twin,#br,#rev{border-radius:0;padding:12px}#twin .pair article,#rev article,#br article{box-shadow:0 1px 3px #21385508}#twin summary,#rev summary{cursor:pointer;color:#345a9b}#br #adPlot svg{height:235px}#br #indexLayer{height:235px}#twin .row strong{font-size:20px}
+</style>
+<script>
+(()=>{const series=[['涨停家数','家','red',[38,39,45,43,60,56,61,69,55,61,56,73,88,67,71,52,65,60,59,68]],['跌停家数','家','green',[19,14,15,10,18,9,7,11,9,12,8,4,11,9,16,22,13,17,18,15]],['炸板率','%','',[29,26,24,28,30,24,27,22,29,23,24,18,22,28,31,28,31,24,25,32]],['连板家数','家','',[7,8,6,9,13,9,12,11,10,12,14,15,18,11,12,9,13,9,11,6]],['最高连板','板','',[3,4,4,5,6,4,5,4,5,6,7,8,7,5,6,5,4,5,4,5]]];document.querySelector('#rev .mini').innerHTML=series.map(([label,unit,cls,v],j)=>{const diff=v[19]-v[18],y=x=>46-42*x/Math.max(...v),color=['#cc4650','#078260','#c18721','#3a6bc7','#855bb9'][j];return `<div>${label}<b class="${cls}">${v[19]}${unit}</b><small>较昨日 ${diff>0?'+':''}${diff}${j===2?' 个百分点':unit}</small><svg viewBox="0 0 154 48">${j<2?v.map((x,i)=>`<rect x="${i*8}" y="${y(x)}" width="5" height="${46-y(x)}" fill="${color}"/>`).join(''):`<path d="M1 ${y(v[0])} ${v.slice(1).map((x,i)=>j===4?`H${9+8*i}V${y(x)}`:`L${9+8*i} ${y(x)}`).join(' ')}" stroke="${color}" stroke-width="2" fill="none"/>`}${v.map((x,i)=>`<rect x="${i*8-2}" width="8" height="48" fill="transparent"><title>${i===19?'今天':'T−'+(19-i)}：${x}${unit}</title></rect>`).join('')}</svg></div>`}).join('')})();
+</script>
+</div>

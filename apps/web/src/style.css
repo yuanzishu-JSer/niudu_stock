@@ -1,0 +1,988 @@
+:root {
+  --text: #192739;
+  --secondary: #65748a;
+  --line: #e1e7ed;
+  --accent: #087f76;
+  --up: #e44550;
+  --down: #099467;
+  --el-color-primary: var(--accent);
+  color: var(--text);
+  background: #f4f6f9;
+  font: 14px/1.5 Inter, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+a,
+button {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+button:hover,
+nav a:hover {
+  color: var(--accent);
+}
+.wrap {
+  width: min(1344px, 93%);
+  margin: auto;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.header-in,
+.brand,
+nav,
+.tools,
+.help,
+.date,
+.heading,
+.change,
+.page-title,
+.switch,
+.tabs,
+.choose,
+.ratio,
+.choose span,
+.metrics span {
+  display: flex;
+  align-items: center;
+}
+.header-in {
+  height: 66px;
+  gap: 54px;
+}
+.brand {
+  gap: 10px;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+nav {
+  gap: 34px;
+  height: 100%;
+  color: #59687b;
+}
+nav a {
+  display: grid;
+  align-items: center;
+  height: 100%;
+  border-bottom: 3px solid transparent;
+  padding: 3px 2px 0;
+  font-weight: 500;
+}
+nav .active {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+.tools,
+.page-title small,
+.summary .heading small,
+.choose {
+  margin-left: auto;
+}
+.tools,
+.help,
+.date {
+  gap: 8px;
+  font-size: 13px;
+  color: #56667a;
+}
+.date {
+  border-right: 1px solid var(--line);
+  padding-right: 19px;
+  margin-right: 10px;
+}
+.page-title {
+  gap: 12px;
+  margin: 25px 0 18px;
+}
+h1 {
+  font-size: 23px;
+  letter-spacing: 0.3px;
+}
+small {
+  font-size: 12px;
+  font-weight: 400;
+  color: #78879a;
+}
+.quotes,
+.overview-grid {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.quotes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px #34466304;
+  min-width: 0;
+  overflow: hidden;
+}
+.quote {
+  position: relative;
+  padding: 17px 21px 15px;
+}
+.quote-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+.quote-title small,
+.el-table small {
+  margin-left: 6px;
+  color: #8693a5;
+}
+.quote strong {
+  display: block;
+  font-size: 27px;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+  margin: 7px 0 2px;
+}
+.change,
+.today {
+  font-weight: 600;
+}
+.change {
+  gap: 3px;
+}
+.quote-price {
+  position: relative;
+}
+.spark {
+  position: absolute;
+  bottom: 2px;
+  right: 0;
+  height: 52px;
+  width: 46%;
+}
+.quote-values {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--secondary);
+  font-size: 12px;
+}
+.quote-values b {
+  display: block;
+  margin-top: 2px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.quote-values div:last-child {
+  text-align: right;
+}
+.quote {
+  container-type: inline-size;
+}
+@container (max-width:210px) {
+  .quote-values {
+    font-size: 10px;
+  }
+  .quote-values b {
+    font-size: 11px;
+  }
+  .quote-price .spark {
+    width: 40%;
+    bottom: 0;
+    height: 25px;
+  }
+}
+@container (max-width:150px) {
+  .quote-values {
+    display: grid;
+  }
+  .quote-values div,
+  .quote-values div:last-child {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+  }
+  .quote-values {
+    grid-template-columns: 1fr;
+  }
+}
+.up {
+  color: var(--up);
+}
+.down {
+  color: var(--down);
+}
+.flat,
+.muted {
+  color: var(--secondary);
+}
+.overview-grid {
+  grid-template-columns: minmax(375px, 35fr) 65fr;
+}
+.heading {
+  gap: 16px;
+  min-height: 61px;
+  padding: 0 22px;
+}
+h2 {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.counts,
+.limits,
+.strip,
+.metrics {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 22px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.counts {
+  margin-top: 6px;
+}
+.counts > div:nth-child(2) {
+  text-align: center;
+}
+.counts > div:last-child {
+  text-align: right;
+}
+.counts strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.strip {
+  height: 8px;
+  gap: 3px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-block: 12px;
+}
+.strip i {
+  background: currentColor;
+}
+.strip .flat {
+  color: #c5cdd7;
+}
+.limits b {
+  margin-left: 4px;
+  font-size: 14px;
+}
+.metrics {
+  margin-top: 18px;
+  padding: 15px 0 17px;
+  border-top: 1px solid var(--line);
+}
+.metrics > div {
+  width: 48%;
+}
+.metrics > div + div {
+  padding-left: 7%;
+  border-left: 1px solid var(--line);
+  color: var(--text);
+}
+.metrics span {
+  gap: 5px;
+  color: var(--secondary);
+}
+.metrics b {
+  display: block;
+  font-size: 19px;
+  margin-top: 3px;
+}
+.distribution .heading {
+  justify-content: space-between;
+}
+.chart.echarts {
+  height: 200px;
+  width: calc(100% - 36px);
+  margin: 0 18px;
+}
+.switch {
+  gap: 2px;
+  background: #f0f3f6;
+  border-radius: 7px;
+  padding: 3px;
+}
+.switch button {
+  font-size: 12px;
+  color: #596a80;
+  padding: 4px 12px;
+  white-space: nowrap;
+  border-radius: 5px;
+}
+.switch button:hover,
+.tabs button:hover {
+  color: var(--accent);
+}
+.switch .chosen {
+  color: var(--accent);
+  background: white;
+  font-weight: 600;
+  box-shadow: 0 1px 4px #13253f1c;
+}
+.table-panel {
+  margin-bottom: 16px;
+}
+.table-panel .heading {
+  min-height: 66px;
+}
+.choose {
+  gap: 12px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.choose span {
+  gap: 5px;
+  cursor: help;
+}
+.tabs {
+  gap: 4px;
+}
+.tabs button {
+  padding: 4px 13px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #617185;
+}
+.tabs .selected {
+  background: #e5f5f2;
+  color: #08766d;
+  font-weight: 600;
+}
+.panel .el-table {
+  --el-table-border-color: #edf0f4;
+  --el-table-header-bg-color: #f7f9fb;
+  --el-table-header-text-color: #5b697e;
+  --el-table-row-hover-bg-color: #f5fbfa;
+  --el-table-text-color: var(--text);
+  font: inherit;
+}
+.panel .el-table th {
+  font-size: 13px;
+  font-weight: 500;
+}
+.panel .el-table .el-table__cell {
+  padding: 10px 0;
+}
+.panel .el-table .cell {
+  white-space: nowrap;
+  padding: 0 11px;
+}
+.panel .el-table td:first-child .cell,
+.panel .el-table th:first-child .cell {
+  padding-left: 22px;
+}
+.panel .el-table td:last-child .cell,
+.panel .el-table th:last-child .cell {
+  padding-right: 22px;
+}
+.panel .el-table .caret-wrapper {
+  width: 16px;
+}
+.ratio {
+  justify-content: flex-end;
+  gap: 12px;
+}
+.ratio i,
+.ratio em {
+  display: block;
+  border-radius: 6px;
+  height: 6px;
+  background: #edf2f5;
+  width: 76px;
+}
+.ratio em {
+  background: #2ca69b;
+}
+.gap {
+  font-weight: 600;
+}
+.footnote,
+footer {
+  font-size: 12px;
+  color: var(--secondary);
+  padding: 15px 22px;
+}
+footer {
+  text-align: center;
+  padding-bottom: 32px;
+}
+.guide p {
+  margin: 4px 0 16px;
+  line-height: 1.8;
+}
+.funds-page .page-title {
+  margin-bottom: 5px;
+}
+.funds-subtitle {
+  color: var(--secondary);
+  font-size: 13px;
+  margin-bottom: 22px;
+}
+.observation-date {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.observation-date select {
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 10px;
+  max-width: 150px;
+}
+.funds-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.fund-card {
+  padding: 19px 21px 0;
+}
+.fund-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #617086;
+  font-size: 13px;
+}
+.fund-card-title svg {
+  color: #8a9eac;
+}
+.fund-card > strong {
+  display: block;
+  font-size: 29px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+  margin: 13px 0 5px;
+  white-space: nowrap;
+}
+.fund-card strong small {
+  font-size: 12px;
+  margin-left: 7px;
+  letter-spacing: 0;
+}
+.card-detail {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 22px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.card-detail.up {
+  color: var(--up);
+}
+.card-detail.down {
+  color: var(--down);
+}
+.card-bottom {
+  font-size: 11px;
+  color: #8a96a5;
+  border-top: 1px solid #edf1f4;
+  margin-top: 16px;
+  padding: 10px 0;
+}
+.funds-trends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.funds-trend {
+  padding-bottom: 15px;
+}
+.funds-trend .heading {
+  justify-content: space-between;
+}
+.trend-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 22px;
+  font-size: 11px;
+  color: #8592a3;
+}
+.funds-chart {
+  height: 275px;
+  margin: 12px 8px 4px;
+  width: calc(100% - 16px);
+}
+.trend-period {
+  width: max-content;
+  margin: 0 auto;
+}
+.funds-page .etf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 22px 14px;
+}
+.etf-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.etf-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+}
+
+.etf-sub {
+  color: var(--secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.etf-sorts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.etf-sort-wrap {
+  display: inline-flex;
+}
+.etf-sort {
+  white-space: nowrap;
+}
+.etf-sort:disabled,
+.etf-sort:disabled:hover {
+  color: #a8b3c2;
+  cursor: not-allowed;
+}
+.etf-sort:focus-visible {
+  outline: 2px solid #087f7666;
+  outline-offset: 1px;
+}
+.funds-etf .etf-ranking-table {
+  --el-table-border-color: #edf0f4;
+  --el-table-header-bg-color: #f7f9fb;
+  --el-table-header-text-color: #5b697e;
+  --el-table-row-hover-bg-color: #f5fbfa;
+  --el-table-text-color: var(--text);
+  font: inherit;
+  width: 100%;
+}
+.funds-etf .etf-ranking-table th {
+  font-size: 12px;
+  font-weight: 500;
+}
+.funds-etf .etf-ranking-table .el-table__cell {
+  padding: 12px 0;
+}
+.funds-etf .etf-ranking-table .cell {
+  white-space: nowrap;
+  padding: 0 12px;
+}
+.funds-etf .etf-ranking-table td:first-child .cell,
+.funds-etf .etf-ranking-table th:first-child .cell {
+  padding-left: 22px;
+}
+.funds-etf .etf-ranking-table td:last-child .cell,
+.funds-etf .etf-ranking-table th:last-child .cell {
+  padding-right: 22px;
+}
+.etf-name {
+  font-weight: 650;
+  color: #1b2a3d;
+}
+.fund-code {
+  margin-left: 7px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #7b899c;
+}
+.etf-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f0f4f9;
+  border: 1px solid #e2e9f2;
+  color: #53657d;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.etf-empty {
+  color: #a7b2c0;
+}
+.etf-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px;
+  background: #fcfdfd;
+  border-top: 1px solid #edf0f4;
+  line-height: 1.7;
+}
+.etf-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #8fa0b3;
+}
+.funds-method {
+  padding: 20px 4px 0;
+  color: #8390a0;
+  font-size: 11px;
+  line-height: 1.9;
+}
+.funds-method h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #63758b;
+  margin: 0 0 5px;
+  font-weight: 500;
+}
+.data-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.data-error {
+  padding: 22px;
+  border: 1px solid #edc4c4;
+  background: #fff6f6;
+  border-radius: 8px;
+  color: #a24545;
+}
+.live-badge {
+  background: #e5f5f2;
+  color: #08766d;
+  border: 1px solid #cae8e2;
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 12px;
+}
+.empty {
+  padding: 90px 20px;
+  text-align: center;
+  color: var(--secondary);
+}
+@media (max-width: 1100px) {
+  .fund-card > strong {
+    font-size: 24px;
+  }
+  .fund-card {
+    padding-inline: 15px;
+  }
+  .trend-meta {
+    flex-wrap: wrap;
+  }
+  .funds-trend .heading {
+    gap: 8px;
+  }
+  .funds-trend .tabs button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 850px) {
+  .funds-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .funds-trends {
+    grid-template-columns: 1fr;
+  }
+  .funds-subtitle {
+    margin-bottom: 16px;
+  }
+  .funds-chart {
+    height: 285px;
+  }
+}
+@media (max-width: 650px) {
+  .funds-page .page-title {
+    flex-wrap: wrap;
+  }
+  .observation-date {
+    gap: 5px;
+  }
+  .observation-date > span {
+    display: none;
+  }
+  .observation-date select {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .funds-subtitle {
+    font-size: 11px;
+    margin-top: 8px;
+  }
+  .funds-cards {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .fund-card {
+    padding: 13px 12px 0;
+  }
+  .fund-card > strong {
+    font-size: 23px;
+  }
+  .fund-card-title {
+    font-size: 12px;
+  }
+  .card-detail {
+    font-size: 10px;
+    flex-wrap: wrap;
+    gap: 1px;
+  }
+  .card-bottom {
+    font-size: 10px;
+    margin-top: 12px;
+  }
+  .funds-trends {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .trend-meta {
+    padding-inline: 14px;
+    font-size: 10px;
+  }
+  .funds-chart {
+    height: 250px;
+  }
+  .funds-method {
+    font-size: 10px;
+  }
+  .funds-page .etf-head {
+    padding: 14px 14px 10px;
+    gap: 10px;
+  }
+  .etf-title {
+    gap: 8px;
+  }
+  .etf-title h2 {
+    font-size: 16px;
+  }
+  .etf-sub {
+    font-size: 10px;
+  }
+  .etf-sorts {
+    gap: 4px;
+    width: 100%;
+  }
+  .funds-page .footnote {
+    padding: 12px 14px;
+  }
+  .funds-page .etf-note {
+    font-size: 10px;
+  }
+  .funds-etf .etf-ranking-table {
+    font-size: 12px;
+  }
+  .funds-etf .etf-ranking-table .el-table__cell {
+    padding: 10px 0;
+  }
+  .funds-etf .etf-ranking-table td:first-child .cell,
+  .funds-etf .etf-ranking-table th:first-child .cell {
+    padding-left: 14px;
+  }
+  .funds-etf .etf-ranking-table td:last-child .cell,
+  .funds-etf .etf-ranking-table th:last-child .cell {
+    padding-right: 14px;
+  }
+}
+@media (max-width: 1050px) {
+  .overview-grid {
+    grid-template-columns: 1fr 1.6fr;
+  }
+  .quote {
+    padding: 14px;
+  }
+  .spark {
+    width: 35%;
+    height: 38px;
+  }
+  .quote strong {
+    font-size: 23px;
+  }
+  .metrics > div + div {
+    padding-left: 4%;
+  }
+  .metrics small {
+    font-size: 11px;
+  }
+  .wrap {
+    width: 96%;
+  }
+}
+@media (max-width: 850px) {
+  .quotes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview-grid {
+    grid-template-columns: 1fr;
+  }
+  .header-in {
+    gap: 24px;
+  }
+  nav {
+    gap: 15px;
+  }
+  .spark {
+    width: 42%;
+  }
+  .help span {
+    display: none;
+  }
+  .wrap {
+    width: 94%;
+  }
+  .choose span {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .header-in {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: 11px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .brand svg {
+    width: 29px;
+    height: 29px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 42px;
+    justify-content: space-around;
+  }
+  .page-title {
+    margin: 16px 0 12px;
+    gap: 8px;
+  }
+  h1 {
+    font-size: 18px;
+  }
+  .page-title small {
+    font-size: 11px;
+  }
+  .quotes,
+  .overview-grid {
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .quote {
+    padding: 11px;
+  }
+  .quote-title {
+    font-size: 13px;
+  }
+  .quote-title small {
+    font-size: 10px;
+  }
+  .quote strong {
+    font-size: 21px;
+  }
+  .spark {
+    height: 31px;
+    bottom: 10px;
+  }
+  .change {
+    font-size: 12px;
+  }
+  .heading,
+  .table-panel .heading {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    min-height: 52px;
+    gap: 9px;
+  }
+  .choose {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .choose span {
+    display: flex;
+  }
+  .switch button {
+    padding: 4px 8px;
+  }
+  .counts,
+  .limits,
+  .strip,
+  .metrics {
+    margin-inline: 14px;
+  }
+  .distribution {
+    overflow-x: auto;
+  }
+  .distribution .heading {
+    position: sticky;
+    left: 0;
+  }
+  .chart.echarts {
+    min-width: 600px;
+    margin-inline: 10px;
+  }
+  .table-panel {
+    margin-bottom: 10px;
+  }
+  .panel .el-table td:first-child .cell,
+  .panel .el-table th:first-child .cell {
+    padding-left: 12px;
+  }
+  .el-table small {
+    margin-left: 2px;
+  }
+  .panel .el-table {
+    font-size: 13px;
+  }
+  .tabs button {
+    padding: 4px 8px;
+  }
+  .date {
+    margin-right: 4px;
+    padding-right: 12px;
+  }
+  .metrics b {
+    font-size: 17px;
+  }
+}

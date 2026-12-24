@@ -1,0 +1,19 @@
+<style>
+.demo{background:#f3f6fa;color:#172b44;padding:18px;border-radius:12px;font:14px/1.65 'Microsoft YaHei',sans-serif;cursor:pointer;border:2px solid transparent;margin:16px 0}.demo.selected,.demo:hover{border-color:#4275de}.demo header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.demo strong{font-size:18px}.demo small{color:#586d87;font-size:13px}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(156px,1fr));gap:10px}.tiles>div{background:white;padding:14px;border-radius:8px}.tiles b{display:block;font:600 25px/1.6 Arial}.r{color:#cf4246}.g{color:#09805e}.demo footer{margin-top:10px;font-size:13px}.meter{height:7px;background:#e8eef6;margin:7px 0;border-radius:5px;overflow:hidden}.meter i{display:block;background:#507cd6;height:100%}.demo svg{width:100%;height:46px;display:block}.demo em{color:#2655bd;font-style:normal}
+</style>
+<h2>市场情绪 · 收盘后，第一眼想看什么？</h2>
+<p class="subtitle">同一个模拟交易日，三种首屏。点击选择，再回到对话告诉我你的想法。</p>
+<div class="options" style="display:block">
+<div class="demo option" style="display:block" data-choice="A" onclick="toggleSelect(this)">
+<header><strong>A　趋势与短线并看　<em>推荐</em></strong><small>全市场回暖，追高回报却在走弱</small></header>
+<div class="tiles"><div>站上 20 日均线占比<b>61.8%</b><small>较昨日 +4.2 个百分点</small></div><div>20 日新高 / 新低<b><span class="r">326</span> / <span class="g">94</span></b><small>净新高增加 68 家</small></div><div>昨日涨停股今日涨幅中位数<b class="g">−0.8%</b><small>上期 +1.2%</small></div><div>炸板率<b>32.0%</b><small>较昨日 +7.0 个百分点</small></div></div>
+<footer>下方：全市场趋势图和短线反馈图共用日期轴，可对照两者何时开始分化。</footer></div>
+<div class="demo option" style="display:block" data-choice="B" onclick="toggleSelect(this)">
+<header><strong>B　全市场冷暖</strong><small>上涨趋势覆盖多少股票？</small></header>
+<div class="tiles"><div>站上 20 日均线占比<b>61.8%</b><div class="meter"><i style="width:61.8%"></i></div></div><div>站上 60 日均线占比<b>48.3%</b><div class="meter"><i style="width:48.3%"></i></div></div><div style="grid-column:span 1">净新高家数 · 近 20 日<svg viewBox="0 0 220 48" preserveAspectRatio="none"><path d="M0 30H220" stroke="#ccd6e3"/><path d="M0 39L12 34 24 38 36 29 48 24 60 33 72 25 84 17 96 23 108 20 120 30 132 21 144 24 156 18 168 10 180 17 192 13 206 12 220 5" fill="none" stroke="#4074d4" stroke-width="2.5"/></svg><small>今日 +232 家</small></div></div>
+<footer>下方：均线覆盖率历史分位、创新高与创新低家数。适合看数周到数月的变化，短线信息较少。</footer></div>
+<div class="demo option" style="display:block" data-choice="C" onclick="toggleSelect(this)">
+<header><strong>C　短线接力</strong><small>今天能封住吗？昨天的强势股还能涨吗？</small></header>
+<div class="tiles"><div>触板 100 家<b class="r">68 家封板</b><div class="meter"><i style="width:68%;background:#d85b59"></i></div><small>32 家炸板</small></div><div>连板梯队 · 家数<div>首板　████████　48</div><div>二板　██　12</div><div>三板及以上　▮　8</div></div><div>昨日涨停股今日表现<b class="g">−0.8%</b><small>涨幅中位数 · 上涨占比 39%</small></div></div>
+<footer>下方：连板晋级率、最高板、昨日炸板股今日表现。适合每天复盘，代表的是少数活跃股。</footer></div></div>
+<p class="subtitle">口径示意：净新高＝创 20 日收盘新高家数减新低家数；炸板率＝盘中触及涨停但收盘未封住的家数 ÷ 触板家数。全部为模拟数据。</p>

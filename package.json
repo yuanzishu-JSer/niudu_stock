@@ -1,0 +1,29 @@
+{
+  "name": "mini-stock",
+  "version": "0.2.0",
+  "private": true,
+  "description": "观市 · A 股市场观察站：Vue 前端（apps/web）+ Node/TypeScript 离线数据管线（apps/api）",
+  "scripts": {
+    "dev": "node apps/api/node_modules/concurrently/dist/bin/index.js -k \"npm run dev:web\" \"npm run dev:api\"",
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:api": "npm --prefix apps/api run dev",
+    "build": "npm --prefix apps/web run build && npm --prefix apps/api run build",
+    "db:generate": "npm --prefix apps/api run db:generate",
+    "db:migrate": "npm --prefix apps/api run db:migrate",
+    "db:deploy": "npm --prefix apps/api run db:deploy",
+    "db:studio": "npm --prefix apps/api run db:studio",
+    "db:status": "npm --prefix apps/api run db:status",
+    "db:check": "npm --prefix apps/api run job -- check",
+    "data:verify": "npm --prefix apps/api run job -- verify",
+    "data:update": "npm --prefix apps/api run job -- update",
+    "preview": "npm --prefix apps/web run preview",
+    "test": "npm --prefix apps/web test && npm --prefix apps/api test",
+    "test:web": "npm --prefix apps/web test",
+    "test:api": "npm --prefix apps/api test",
+    "test:mysql": "npm --prefix apps/api run test:mysql",
+    "data:collect": "npm --prefix apps/api run job -- collect",
+    "data:compute": "npm --prefix apps/api run compute",
+    "data:status": "npm --prefix apps/api run status",
+    "data:funds": "npm --prefix apps/api run job -- funds"
+  }
+}

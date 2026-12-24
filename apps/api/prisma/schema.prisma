@@ -1,0 +1,664 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// 交易日历
+model TradeCalendar {
+  /// 交易日期
+  tradeDate DateTime  @map("trade_date") @db.Date
+  /// 前一交易日
+  previous  DateTime? @db.Date
+
+  @@id([tradeDate])
+  @@map("base_trade_calendar")
+}
+
+/// 沪深股票
+model Stock {
+  /// 证券代码
+  tsCode     String    @map("ts_code") @db.VarChar(16)
+  /// 股票名称
+  name       String    @db.VarChar(191)
+  /// 上市日期
+  listDate   DateTime  @map("list_date") @db.Date
+  /// 退市日期
+  delistDate DateTime? @map("delist_date") @db.Date
+  /// 上市状态
+  status     String    @db.VarChar(16)
+
+  @@id([tsCode])
+  @@map("base_stock")
+}
+
+/// 股票更名区间
+model StockNameHistory {
+  /// 证券代码
+  tsCode    String    @map("ts_code") @db.VarChar(16)
+  /// 历史名称
+  name      String    @db.VarChar(191)
+  /// 开始日期
+  startDate DateTime  @map("start_date") @db.Date
+  /// 结束日期
+  endDate   DateTime? @map("end_date") @db.Date
+
+  @@id([tsCode, startDate, name])
+  @@map("base_stock_name_history")
+}
+
+/// 指数信息
+model MarketIndex {
+  /// 证券代码
+  tsCode String @map("ts_code") @db.VarChar(16)
+  /// 指数名称
+  name   String @db.VarChar(191)
+
+  @@id([tsCode])
+  @@map("base_index")
+}
+
+/// 场内基金
+model Etf {
+  /// 证券代码
+  tsCode     String    @map("ts_code") @db.VarChar(16)
+  /// 基金名称
+  name       String    @db.VarChar(191)
+  /// 基金类型
+  type       String    @db.VarChar(32)
+  /// 上市日期
+  listDate   DateTime? @map("list_date") @db.Date
+  /// 退市日期
+  delistDate DateTime? @map("delist_date") @db.Date
+
+  @@id([tsCode])
+  @@map("base_etf")
+}
+
+/// 股票日线
+model StockDaily {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 收盘价
+  close     Decimal  @db.Decimal(28, 10)
+  /// 昨收价
+  prev      Decimal  @db.Decimal(28, 10)
+  /// 开盘元
+  open      Decimal  @db.Decimal(28, 10)
+  /// 最高元
+  high      Decimal  @db.Decimal(28, 10)
+  /// 最低元
+  low       Decimal  @db.Decimal(28, 10)
+  /// 成交额亿元
+  amount    Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_stock_daily")
+}
+
+/// 每日基本面
+model StockDailyBasic {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 总市值亿元
+  marketCap Decimal? @map("market_cap") @db.Decimal(28, 10)
+  /// 滚动市盈率倍
+  pe        Decimal? @db.Decimal(28, 10)
+  /// 换手率百分数
+  turnover  Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_stock_daily_basic")
+}
+
+/// 复权因子
+model StockAdjFactor {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 复权因子
+  factor    Decimal  @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_stock_adj_factor")
+}
+
+/// 涨跌停价格
+model StockLimit {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 涨停元
+  upper     Decimal? @db.Decimal(28, 10)
+  /// 跌停元
+  lower     Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_stock_limit")
+}
+
+/// 已确认停牌
+model StockSuspend {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 停牌类型
+  kind      String   @db.VarChar(16)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_stock_suspend")
+}
+
+/// 指数日线
+model IndexDaily {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 收盘价
+  close     Decimal  @db.Decimal(28, 10)
+  /// 昨收价
+  prev      Decimal  @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_index_daily")
+}
+
+/// 指数估值
+model IndexDailyBasic {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 总市值亿元
+  marketCap Decimal? @map("market_cap") @db.Decimal(28, 10)
+  /// 滚动市盈率倍
+  pe        Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_index_daily_basic")
+}
+
+/// 成交额
+model MarketTurnover {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 交易所
+  exchange  String   @db.VarChar(16)
+  /// 成交额亿元
+  amount    Decimal? @db.Decimal(28, 10)
+  /// 数据源
+  source    String   @db.VarChar(32)
+
+  @@id([tradeDate, exchange])
+  @@map("raw_market_turnover")
+}
+
+/// 融资数据
+model MarginDaily {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 交易所
+  exchange  String   @db.VarChar(16)
+  /// 余额亿元
+  balance   Decimal  @db.Decimal(28, 10)
+  /// 买入亿元
+  buy       Decimal  @db.Decimal(28, 10)
+  /// 偿还亿元
+  repay     Decimal  @db.Decimal(28, 10)
+
+  @@id([tradeDate, exchange])
+  @@map("raw_margin")
+}
+
+/// 基金份额
+model EtfShare {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 份额亿份
+  shares    Decimal  @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_etf_share")
+}
+
+/// 基金净值
+model EtfNav {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode    String   @map("ts_code") @db.VarChar(16)
+  /// 单位净值元
+  nav       Decimal  @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("raw_etf_nav")
+}
+
+/// 市场概览
+model MarketSummary {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 有效样本
+  total     Int
+  /// 上涨数
+  up        Int
+  /// 下跌数
+  down      Int
+  /// 平盘数
+  flat      Int
+  /// 涨停数
+  limitUp   Int      @map("limit_up")
+  /// 跌停数
+  limitDown Int      @map("limit_down")
+
+  @@id([tradeDate])
+  @@map("calc_market_summary")
+}
+
+/// 涨跌幅分布
+model MarketDistribution {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 区间编号
+  bucket    Int
+  /// 区间百分数
+  label     String   @db.VarChar(32)
+  /// 家数
+  count     Int
+
+  @@id([tradeDate, bucket])
+  @@map("calc_market_distribution")
+}
+
+/// 市场赚钱效应
+model MarketEarnings {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 样本数
+  count     Int
+  /// 中位涨幅百分数
+  median    Decimal? @db.Decimal(28, 10)
+  /// 体感差百分点
+  gap       Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate])
+  @@map("calc_market_earnings")
+}
+
+/// 市场宽度
+model MarketBreadth {
+  /// 交易日期
+  tradeDate  DateTime @map("trade_date") @db.Date
+  /// 净上涨家数
+  netAdvance Int      @map("net_advance")
+
+  @@id([tradeDate])
+  @@map("calc_market_breadth")
+}
+
+/// 情绪温度
+model MarketSentiment {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 情绪类型
+  kind      String   @db.VarChar(16)
+  /// 分数
+  score     Int?
+  /// 等级
+  grade     String?  @db.VarChar(16)
+  /// 分项一
+  raw1      Decimal? @db.Decimal(28, 10)
+  /// 分项二
+  raw2      Decimal? @db.Decimal(28, 10)
+  /// 分项三
+  raw3      Decimal? @db.Decimal(28, 10)
+  /// 分位一
+  rank1     Decimal? @db.Decimal(28, 10)
+  /// 分位二
+  rank2     Decimal? @db.Decimal(28, 10)
+  /// 分位三
+  rank3     Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate, kind])
+  @@map("calc_market_sentiment")
+}
+
+/// 趋势
+model MarketTrend {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 窗口交易日
+  period    Int
+  /// 样本数
+  n         Int
+  /// 均线上家数
+  above     Int
+  /// 新高数
+  high      Int
+  /// 新低数
+  low       Int
+  /// 均线占比百分数
+  ma        Decimal? @db.Decimal(28, 10)
+  /// 净新高占比百分数
+  net       Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate, period])
+  @@map("calc_market_trend")
+}
+
+/// 短线涨跌停
+model MarketLimit {
+  /// 交易日期
+  tradeDate        DateTime @map("trade_date") @db.Date
+  /// 涨停数
+  limitUpCount     Int      @map("limit_up_count")
+  /// 跌停数
+  limitDownCount   Int      @map("limit_down_count")
+  /// 炸板率百分数
+  brokenRate       Decimal? @map("broken_rate") @db.Decimal(28, 10)
+  /// 封板率百分数
+  sealRate         Decimal? @map("seal_rate") @db.Decimal(28, 10)
+  /// 晋级率百分数
+  promotionRate    Decimal? @map("promotion_rate") @db.Decimal(28, 10)
+  /// 连板家数
+  consecutiveCount Int      @map("consecutive_count")
+  /// 最高连板
+  maxBoard         Int      @map("max_board")
+
+  @@id([tradeDate])
+  @@map("calc_market_limit")
+}
+
+/// 短线赚钱效应
+model MarketMoneyEffect {
+  /// 交易日期
+  tradeDate      DateTime @map("trade_date") @db.Date
+  /// 收益口径
+  caliber        String   @db.VarChar(32)
+  /// 昨日分组
+  group          String   @db.VarChar(32)
+  /// 样本数
+  count          Int
+  /// 中位涨幅百分数
+  median         Decimal? @db.Decimal(28, 10)
+  /// 平均涨幅百分数
+  mean           Decimal? @db.Decimal(28, 10)
+  /// 上涨率百分数
+  upRate         Decimal? @map("up_rate") @db.Decimal(28, 10)
+  /// 相对差百分点
+  relativeMedian Decimal? @map("relative_median") @db.Decimal(28, 10)
+  /// 涨停数
+  limitUpCount   Int      @map("limit_up_count")
+  /// 跌停数
+  limitDownCount Int      @map("limit_down_count")
+
+  @@id([tradeDate, caliber, group])
+  @@map("calc_market_money_effect")
+}
+
+/// 指数展示指标
+model IndexMetrics {
+  /// 交易日期
+  tradeDate    DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode       String   @map("ts_code") @db.VarChar(16)
+  /// 总市值亿元
+  marketCap    Decimal? @map("market_cap") @db.Decimal(28, 10)
+  /// 滚动市盈率倍
+  pe           Decimal? @db.Decimal(28, 10)
+  /// 收盘点位
+  close        Decimal  @db.Decimal(28, 10)
+  /// 年内二百五十日高点
+  high         Decimal? @db.Decimal(28, 10)
+  /// 市盈率分位
+  pePercentile Decimal? @map("pe_percentile") @db.Decimal(28, 10)
+  /// 收益率百分数r1
+  r1           Decimal? @db.Decimal(28, 10)
+  /// 收益率百分数r5
+  r5           Decimal? @db.Decimal(28, 10)
+  /// 收益率百分数r20
+  r20          Decimal? @db.Decimal(28, 10)
+  /// 收益率百分数r60
+  r60          Decimal? @db.Decimal(28, 10)
+  /// 收益率百分数ytd
+  ytd          Decimal? @db.Decimal(28, 10)
+  /// 收益率百分数r250
+  r250         Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@map("calc_index_metrics")
+}
+
+/// 基金每日指标
+model EtfMetrics {
+  /// 交易日期
+  tradeDate    DateTime @map("trade_date") @db.Date
+  /// 证券代码
+  tsCode       String   @map("ts_code") @db.VarChar(16)
+  /// 单位净值元
+  nav          Decimal? @db.Decimal(28, 10)
+  /// 净值涨跌幅百分数
+  navChangePct Decimal? @map("nav_change_pct") @db.Decimal(28, 10)
+  /// 规模亿元
+  scale        Decimal? @db.Decimal(28, 10)
+  /// 份额变化亿份
+  shareChange  Decimal? @map("share_change") @db.Decimal(28, 10)
+
+  @@id([tradeDate, tsCode])
+  @@index([tsCode, tradeDate])
+  @@index([tradeDate, scale])
+  @@index([tradeDate, navChangePct])
+  @@map("calc_etf_metrics")
+}
+
+/// 资金汇总
+model FundsSummary {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 成交额亿元
+  amount    Decimal? @db.Decimal(28, 10)
+  /// 前二十日均额亿元
+  average   Decimal? @db.Decimal(28, 10)
+  /// 相对成交倍数
+  relative  Decimal? @db.Decimal(28, 10)
+
+  @@id([tradeDate])
+  @@map("calc_funds_summary")
+}
+
+/// 用户
+model User {
+  sessions      Session[]
+  accounts      Account[]
+  /// 唯一标识
+  id            String    @db.VarChar(191)
+  /// 昵称
+  name          String    @db.VarChar(191)
+  /// 邮箱
+  email         String    @unique @db.VarChar(191)
+  /// 邮箱验证
+  emailVerified Boolean   @map("email_verified")
+  /// 头像
+  image         String?   @db.Text
+  /// 角色
+  role          String    @db.VarChar(32)
+  /// 创建时间
+  createdAt     DateTime  @default(now()) @map("created_at")
+  /// 更新时间
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@id([id])
+  @@map("user_account")
+}
+
+/// 登录会话
+model Session {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 唯一标识
+  id        String   @db.VarChar(191)
+  /// 用户编号
+  userId    String   @map("user_id") @db.VarChar(191)
+  /// 失效时间
+  expiresAt DateTime @map("expires_at") @db.DateTime(3)
+  /// 会话标识
+  token     String   @unique @db.VarChar(191)
+  /// 地址
+  ipAddress String?  @map("ip_address") @db.VarChar(191)
+  /// 客户端
+  userAgent String?  @map("user_agent") @db.Text
+  /// 创建时间
+  createdAt DateTime @default(now()) @map("created_at")
+  /// 更新时间
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([id])
+  @@index([userId])
+  @@map("user_session")
+}
+
+/// 认证凭证
+model Account {
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 唯一标识
+  id                    String    @db.VarChar(191)
+  /// 用户编号
+  userId                String    @map("user_id") @db.VarChar(191)
+  /// 账号
+  accountId             String    @map("account_id") @db.VarChar(191)
+  /// 认证方式
+  providerId            String    @map("provider_id") @db.VarChar(191)
+  /// 访问令牌
+  accessToken           String?   @map("access_token") @db.Text
+  /// 刷新令牌
+  refreshToken          String?   @map("refresh_token") @db.Text
+  /// 身份令牌
+  idToken               String?   @map("id_token") @db.Text
+  /// 访问到期
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.DateTime(3)
+  /// 刷新到期
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.DateTime(3)
+  /// 权限
+  scope                 String?   @db.Text
+  /// 密码哈希
+  password              String?   @db.Text
+  /// 创建时间
+  createdAt             DateTime  @default(now()) @map("created_at")
+  /// 更新时间
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  @@id([id])
+  @@index([userId])
+  @@map("user_identity")
+}
+
+/// 用户验证
+model Verification {
+  /// 唯一标识
+  id         String   @db.VarChar(191)
+  /// 验证对象
+  identifier String   @db.VarChar(191)
+  /// 验证值
+  value      String   @db.Text
+  /// 过期时间
+  expiresAt  DateTime @map("expires_at") @db.DateTime(3)
+  /// 创建时间
+  createdAt  DateTime @default(now()) @map("created_at")
+  /// 更新时间
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([id])
+  @@index([identifier])
+  @@map("user_verification")
+}
+
+/// 任务窗口
+model CollectionTask {
+  /// 数据集
+  dataset   String   @db.VarChar(32)
+  /// 起始交易日
+  first     DateTime @db.Date
+  /// 截止交易日
+  end       DateTime @db.Date
+  /// 名称可靠
+  reliable  Boolean
+  /// 任务状态
+  status    String   @db.VarChar(16)
+  /// 更新时间
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([dataset])
+  @@map("sys_collection_task")
+}
+
+/// 采集进度
+model CollectionLog {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 数据集
+  dataset   String   @db.VarChar(32)
+  /// 状态
+  status    String   @db.VarChar(16)
+  /// 记录数
+  count     Int
+  /// 原因
+  reason    String?  @db.VarChar(191)
+  /// 更新时间
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([tradeDate, dataset])
+  @@index([dataset, status, tradeDate])
+  @@map("sys_collection_log")
+}
+
+/// 质量检查
+model DataQuality {
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 数据集
+  dataset   String   @db.VarChar(32)
+  /// 预计数
+  total     Int
+  /// 覆盖数
+  covered   Int
+
+  @@id([tradeDate, dataset])
+  @@map("sys_data_quality")
+}
+
+/// 发布版本
+model DataRelease {
+  /// 模块
+  section   String   @db.VarChar(32)
+  /// 交易日期
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 起始交易日
+  first     DateTime @db.Date
+  /// 发布时间
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@id([section])
+  @@map("sys_data_release")
+}

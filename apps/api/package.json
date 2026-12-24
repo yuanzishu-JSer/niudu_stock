@@ -1,0 +1,38 @@
+{
+  "name": "mini-stock-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --webpack -H 127.0.0.1",
+    "start": "next start -H 127.0.0.1",
+    "build": "prisma generate && next build --webpack",
+    "test": "vitest run",
+    "test:mysql": "node test-mysql.mjs",
+    "job": "node --import tsx src/job.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev --create-only",
+    "db:deploy": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
+    "db:studio": "prisma studio --hostname 127.0.0.1",
+    "collect": "npm run job -- collect",
+    "compute": "npm run job -- compute",
+    "status": "npm run job -- status"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "better-auth": "^1.7.32",
+    "concurrently": "^10.1.0",
+    "dotenv": "^18.0.10",
+    "next": "^16.5.3",
+    "node": "^22.24.0",
+    "prisma": "6.19",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7",
+    "zod": "^4.6.7"
+  }
+}
