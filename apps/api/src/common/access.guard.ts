@@ -15,9 +15,11 @@ export class AccessGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<ApiRequest>()
     const member = req.member === true, admin = req.admin === true
     const key = meta.admin ? 'admin/' : meta.key ?? 'data'
+    // period 未传时使用路由声明的默认值（如 comparison 为 1250）；范围校验先于会员/管理员判断
     const period = Number(req.query.period ?? meta.period ?? DEFAULT_PERIOD)
     const status = access(key, period, member, admin)
     if (status !== 200) throw new HttpException('', status)
+    // funds/etf 的分页仅会员可用；游客 page>1 直接 401
     if (meta.page && !member && Number(req.query.page ?? 1) > 1) throw new UnauthorizedException()
     return true
   }

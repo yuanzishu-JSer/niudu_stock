@@ -1,6 +1,12 @@
 import {dayOf,iso,num,type Tx} from './store'
 import {names} from './collect'
 
+/**
+ * market 域视图：
+ * - history 返回截至 date 的最近 period 个交易日摘要；
+ * - indices/breadth/distribution/earnings 基于 date 当日数据（overview 聚合当日全部块）；
+ * - comparison 为会员多指数历史点位，取最近 period 个交易日。
+ */
 export async function marketView(db:Tx,field:string,date:Date,period:number){
   const where={tradeDate:date}
   if(field==='history'){
@@ -29,11 +35,18 @@ export async function marketView(db:Tx,field:string,date:Date,period:number){
   return field==='indices'?indices:{date:dayOf(date),indices,breadth,distribution,earnings}
 }
 
+/**
+ * sentiment 域视图：
+ * - history/adl 需要 period 日窗口；其余字段仅取最新一日，但 width[0] 同时作为评分/明细查询的区间起点；
+ * - 未登录（member=false）时跳读明细与趋势表，返回结果中对应字段为 undefined；
+ * - detail 额外查询 marketMoneyEffect（按 closeToClose/openPremium/intraday 三种口径分组）。
+ */
 export async function sentimentView(db:Tx,field:string,date:Date,period:number,member:boolean){
   const take=['history','adl'].includes(field)?period:1
   const width=await db.marketBreadth.findMany({where:{tradeDate:{lte:date}},orderBy:{tradeDate:'desc'},take})
   width.reverse()
   if(field==='adl'){
+    // ADL 为净上涨家数的累计值
     let adl=0
     return width.map(r=>({date:dayOf(r.tradeDate),adl:adl+=r.netAdvance}))
   }
@@ -41,6 +54,7 @@ export async function sentimentView(db:Tx,field:string,date:Date,period:number,m
   const scores=await db.marketSentiment.findMany({where})
   const details=member?await db.marketLimit.findMany({where}):[]
   const trends=member?await db.marketTrend.findMany({where}):[]
+  // 以下 Map 索引依赖唯一主键（tradeDate, kind）/tradeDate/(tradeDate, period)，与旧线性查找等价且保持 O(n)
   const scoreMap=new Map(scores.map(s=>[+s.tradeDate+':'+s.kind,s]))
   const detailMap=new Map(details.map(l=>[+l.tradeDate,l]))
   const trendMap=new Map<number,typeof trends>()
@@ -71,11 +85,20 @@ export async function sentimentView(db:Tx,field:string,date:Date,period:number,m
   return field==='history'?rows:latest
 }
 
+/**
+ * funds 域视图：
+ * - overview/turnover/margin 基于 funds 发布（days 取最近 period 个交易日）；
+ * - etf 单独读取 etf 发布及其当日数据覆盖率，游客固定按规模取前 10，会员可按规模或净值涨幅排序；
+ * - turnover/margin 按 (tradeDate, exchange) 唯一键建 Map 查找，与旧线性查找等价。
+ */
 export async function fundsView(db:Tx,field:string,date:Date,period:number,member:boolean,sort:string,limit:number,page=1){
   if(field==='etf'){
+    // ETF 使用独立发布的 etf 快照，而非 funds 发布日期
     const release=await db.dataRelease.findUniqueOrThrow({where:{section:'etf'}}),tradeDate=release.tradeDate
     const quality=await db.dataQuality.findUniqueOrThrow({where:{tradeDate_dataset:{tradeDate,dataset:'etf'}}})
+    // 游客只能按规模排序；仅会员且 sort='change' 时才按净值涨幅列排序/筛选
     const column=member&&sort==='change'?'navChangePct':'scale'
+    // 游客忽略分页并最多 10 条；会员按 limit/page 分页（上限由 DTO 保证）
     const metrics=await db.etfMetrics.findMany({where:{tradeDate,[column]:{not:null}},orderBy:[{[column]:'desc'},{tsCode:'asc'}],skip:member?(page-1)*limit:0,take:member?limit:Math.min(10,limit)})
     const info=await db.etf.findMany({where:{tsCode:{in:metrics.map(r=>r.tsCode)}}})
     const infoMap=new Map(info.map(e=>[e.tsCode,e]))
@@ -106,5 +129,6 @@ export async function fundsView(db:Tx,field:string,date:Date,period:number,membe
     }
     return {date:iso(d.tradeDate),sh:get('SH'),sz:get('SZ')}
   })
+  // 截断尾部缺少任一交易所数据的交易日（多为最新一日数据尚未完整）
   return rows.slice(0,rows.findLastIndex(r=>r.sh&&r.sz)+1)
 }

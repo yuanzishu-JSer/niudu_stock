@@ -6,6 +6,7 @@ import { Access } from '../../common/access.decorator'
 import { EnvelopeInterceptor } from '../../common/envelope.interceptor'
 import { AdminService } from './admin.service'
 
+/** 管理端只读接口：仅管理员可访问，直接查询数据库而非发布快照。 */
 @Controller('api/v1/admin')
 @Access({ admin: true })
 @UseGuards(RateLimitGuard, SessionGuard, AccessGuard)

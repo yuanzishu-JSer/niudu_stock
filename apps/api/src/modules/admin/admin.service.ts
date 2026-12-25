@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { prisma } from '../../store'
 
+/** 管理端只读查询：返回最近 100 条用户、采集日志与数据质量记录。 */
 @Injectable()
 export class AdminService {
   users() {

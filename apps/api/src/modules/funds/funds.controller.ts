@@ -11,6 +11,7 @@ import type { ApiRequest } from '../../common/request'
 import { FundsService } from './funds.service'
 import { etfQuery, type EtfQuery } from './funds.dto'
 
+/** 资金域接口：overview/turnover/margin 公开；etf 支持会员排序与分页，游客仅规模前十。 */
 @Controller('api/v1/funds')
 @UseGuards(RateLimitGuard, SessionGuard, AccessGuard)
 @UseInterceptors(EnvelopeInterceptor, CacheInterceptor)

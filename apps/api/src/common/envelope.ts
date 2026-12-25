@@ -1,3 +1,4 @@
+/** 响应包络与错误文案的单一事实源：成功 code=0，错误 code 为 HTTP 状态码、data 为 null。 */
 export const errorMessages: Record<number, string> = {
   400: '参数无效',
   401: '请登录后查看',

@@ -12,6 +12,7 @@ import { prisma } from './store'
   imports: [CommonModule, MarketModule, FundsModule, SentimentModule, AdminModule, HealthModule, AuthModule],
 })
 export class AppModule implements OnApplicationShutdown {
+  // HTTP 服务与离线任务共用 store.ts 中的 Prisma 单例，停机时统一断开
   async onApplicationShutdown() {
     await prisma.$disconnect()
   }

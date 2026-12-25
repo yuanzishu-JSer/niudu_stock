@@ -8,6 +8,14 @@ import {compute} from './compute'
 import {funds} from './funds'
 import {client} from './tushare'
 
+/**
+ * 离线任务 CLI（经 tsx 直接运行 src/job.ts）：
+ * - collect：采集交易日历、股票基础资料/名称历史、指数与逐日行情；支持 --dataset index --code 补采单指数；
+ * - compute：计算并发布市场/情绪快照；funds：采集并发布资金与 ETF；update = collect + compute + funds；
+ * - status / check：查看发布记录、采集任务与日志（check 额外校验质量缺口、表数/字段注释与错误记录）；
+ * - verify：调用 Python 脚本抽样验证情绪数据。
+ * 网络采集与 verify 需要 TUSHARE_TOKEN；status/check/compute 不需要。未配置 Token 时直接跳过网络命令。
+ */
 async function main(){
   const [command,...args]=process.argv.slice(2)
   if(command==='status'||command==='check'){
@@ -24,6 +32,7 @@ async function main(){
     return
   }
   if(command==='compute')return console.log(await compute(db)?'已发布':'暂无采集数据')
+  // 未配置 Token 时网络采集/验证命令直接跳过，不发起请求
   const token=process.env.TUSHARE_TOKEN?.trim()
   if(!token)return console.log('未设置 TUSHARE_TOKEN，跳过网络采集')
   if(command==='verify')return execFileSync('python',['../../scripts/verify_sentiment_data.py','--mode','sample','--no-cache',...args],{stdio:'inherit'})

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-/** 非 ETF 接口通用查询：仅 period，1..1250，默认 20（comparison 默认 1250）。 */
+/** 非 ETF 接口通用查询：仅 period，1..1250；默认 20，comparison 默认 1250。AccessGuard 复用同一默认值。 */
 export const DEFAULT_PERIOD = 20
 export const COMPARISON_PERIOD = 1250
 

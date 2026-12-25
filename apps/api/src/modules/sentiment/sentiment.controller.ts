@@ -10,6 +10,7 @@ import { periodQuery, type PeriodQuery } from '../../common/dto'
 import type { ApiRequest } from '../../common/request'
 import { SentimentService } from './sentiment.service'
 
+/** 情绪域接口：limits/streaks/detail 为会员专属，会员响应还包含明细与趋势数据。 */
 @Controller('api/v1/sentiment')
 @UseGuards(RateLimitGuard, SessionGuard, AccessGuard)
 @UseInterceptors(EnvelopeInterceptor, CacheInterceptor)

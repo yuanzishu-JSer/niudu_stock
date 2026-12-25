@@ -2,6 +2,12 @@ import type { PrismaClient } from '@prisma/client'
 import { client,decode } from './tushare'
 import { dateOf,dayOf,batches } from './store'
 
+/**
+ * 行情与基础资料采集：
+ * 1) 刷新交易日历、股票列表、历史名称与指数行情（名称不可用时降级并停用 ST 统计）；
+ * 2) 逐日采集日线/复权因子/涨跌停/基本面，校验上市股票覆盖、停牌解释与价格合理性，并写入 CollectionLog/DataQuality；
+ * 3) 任一日失败会记录 error 并中止，compute 会因此拒绝发布，保留上一次快照。
+ */
 type Rows=ReturnType<typeof decode>
 type Query=ReturnType<typeof client>
 const aShare=(code:unknown)=>/^(?:6[08]\d{4}\.SH|[03]0\d{4}\.SZ)$/.test(String(code))
@@ -9,6 +15,7 @@ const positive=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)&
 export const today=()=>dayOf(new Date(Date.now()+8*3600000))
 export const names:Record<string,string>={'000001.SH':'上证指数','399001.SZ':'深证成指','399006.SZ':'创业板指','000688.SH':'科创50','000985.CSI':'中证全指','000300.SH':'沪深300','000905.SH':'中证500','000852.SH':'中证1000','932000.CSI':'中证2000','000016.SH':'上证50','000510.CSI':'中证A500','000922.CSI':'中证红利','H00985.CSI':'中证全指全收益'}
 
+// 名称变更单次返回 1500 条视为触顶，二分时间区间继续查询，直到区间收敛
 async function namesBetween(query:Query,start:number,end:number):Promise<Rows>{
   const rows=await query('namechange',{start_date:dayOf(new Date(start)),end_date:dayOf(new Date(end))},'ts_code,name,start_date,end_date')
   if(rows.length<1500)return rows
@@ -16,6 +23,7 @@ async function namesBetween(query:Query,start:number,end:number):Promise<Rows>{
   const mid=Math.floor((start+end)/172800000)*86400000
   return [...await namesBetween(query,start,mid),...await namesBetween(query,mid+86400000,end)]
 }
+// 校验所有行属于同一交易日且代码唯一，转换为 Map 便于 O(1) 查找
 function keyed(rows:Rows,date:string){
   const map=new Map<string,Rows[number]>()
   for(const row of rows){
@@ -25,6 +33,7 @@ function keyed(rows:Rows,date:string){
   }
   return map
 }
+/** 单指数补采：只写入已有交易日历内的日期，按区间清除并重建该指数的行情与估值。 */
 export async function repairIndex(db:PrismaClient,query:Query,tsCode:string,start:string,end:string){
   if(!Object.hasOwn(names,tsCode))throw Error('未知指数代码')
   const sessions=await db.tradeCalendar.findMany({where:{tradeDate:{gte:dateOf(start),lte:dateOf(end)}}})
@@ -50,6 +59,7 @@ export async function repairIndex(db:PrismaClient,query:Query,tsCode:string,star
     })
   },{timeout:60000})
 }
+/** 单日采集：行情/复权/涨跌停必须覆盖当日全部上市股票，停牌须能用 suspend_d 解释；事务内整日替换并更新日志与质量记录。 */
 async function collectDay(db:PrismaClient,query:Query,day:string,stocks:Rows){
   const params={trade_date:day}
   const daily=await query('daily',params,'ts_code,trade_date,open,high,low,close,pre_close,pct_chg,amount')
@@ -59,6 +69,7 @@ async function collectDay(db:PrismaClient,query:Query,day:string,stocks:Rows){
   const active=stocks.filter(s=>String(s.list_date)<=day&&(!s.delist_date||String(s.delist_date)>day))
   const missing=active.filter(s=>!quotes.has(String(s.ts_code)))
   if(!quotes.size||quotes.size+missing.length!==active.length)throw Error('上市样本不一致')
+  // 停牌股允许无行情，但必须能在 suspend_d 中查到，否则视为数据缺失
   if(missing.length){
     const suspended=await query('suspend_d',{...params,suspend_type:'S'},'ts_code,trade_date,suspend_type')
     const codes=new Set(suspended.filter(s=>s.trade_date===day&&s.suspend_type==='S').map(s=>s.ts_code))
@@ -66,6 +77,7 @@ async function collectDay(db:PrismaClient,query:Query,day:string,stocks:Rows){
   }
   const fields='ts_code,trade_date,up_limit,down_limit'
   const limits=keyed(await query('stk_limit',params,fields),day)
+  // 涨跌停价先整日取；对缺失代码按 50 只批量补采，仍缺失则逐只补采，保证每只股票都有涨跌停价
   const uncovered=[...quotes.keys()].filter(code=>!limits.has(code))
   for(let i=0;i<uncovered.length;i+=50){
     const codes=uncovered.slice(i,i+50)
@@ -84,6 +96,7 @@ async function collectDay(db:PrismaClient,query:Query,day:string,stocks:Rows){
         high<Math.max(open,close)||low>Math.min(open,close)||Math.abs((close/prev-1)*100-r)>.05)throw Error('价格或复权因子异常')
       const {up_limit:u,down_limit:d}=l
       if(!(u===null&&d===null)&&!(positive(u)&&positive(d)&&u>d))throw Error('涨跌停价格异常')
+      // 单位换算：日线 amount 千元 -> 亿元（/1e5）；daily_basic total_mv 万元 -> 亿元（/1e4）
       return {tradeDate,tsCode:code,open,high,low,close,prev,amount:q.amount==null?null:Number(q.amount)/1e5,factor:f,upper:u,lower:d}
   })
   const basic=await query('daily_basic',params,'ts_code,trade_date,total_mv,pe_ttm,turnover_rate').catch(()=>[])
@@ -110,6 +123,7 @@ async function collectDay(db:PrismaClient,query:Query,day:string,stocks:Rows){
 }
 export async function collect(db:PrismaClient,query:Query,end:string,days:number,force:boolean){
   const year=Number(end.slice(0,4)),calendar:Rows=[]
+  // 从截止年向前按 4 年分段拉取交易日历，直到凑够 days 个交易日；返回的 pretrade_date 必须首尾连续
   for(let y=year;y>=1990&&calendar.length<days;y-=4){
     calendar.push(...await query('trade_cal',{exchange:'SSE',is_open:'1',start_date:`${y-3}0101`,end_date:y===year?end:`${y}1231`},'cal_date,pretrade_date'))
   }
@@ -160,6 +174,7 @@ export async function collect(db:PrismaClient,query:Query,end:string,days:number
       await batches(valuation,b=>tx.indexDailyBasic.createMany({data:b.map(r=>({tsCode,tradeDate:dateOf(r.trade_date),marketCap:r.total_mv==null?null:Number(r.total_mv)/1e8,pe:r.pe_ttm}))}))
     }
   },{timeout:120000})
+  // 非 force 模式跳过已有成功日志的交易日，支持断点续采；任一日失败会记录 error 并中止
   for(const s of sessions){
     const day=String(s.cal_date)
     if(!force&&done.has(day))continue

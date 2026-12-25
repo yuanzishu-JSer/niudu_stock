@@ -1,7 +1,14 @@
 import { setTimeout as wait } from 'node:timers/promises'
 import { z } from 'zod'
 
+/**
+ * Tushare HTTP 客户端与响应解码：
+ * - 按 interval 毫秒限频串行调用（next 记录下一次允许请求时间）；
+ * - 频次类业务码等待 1 分钟后最多重试 2 次，其他网络/HTTP 异常指数退避重试；
+ * - 响应严格校验 fields/items 列数，字段缺失或错位直接抛错，避免静默污染数据。
+ */
 const response=z.object({fields:z.array(z.string()).min(1),items:z.array(z.array(z.union([z.string(),z.number(),z.null()])))})
+/** 将 Tushare 的 fields+items 二维数组解码为对象数组；每行列数必须与 fields 一致，否则视为数据缺失。 */
 export function decode(body:{code:number,data?:unknown,msg?:string}){
   if(body.code!==0) throw Error(`Tushare ${Number(body.code)}`)
   const {fields,items}=response.parse(body.data)
@@ -13,6 +20,7 @@ export function decode(body:{code:number,data?:unknown,msg?:string}){
 export function client(token:string,interval=350){
   if(!token) throw Error('缺少 TUSHARE_TOKEN')
   let next=0
+  // next 记录下一次允许发起请求的时间；重试同样受最小间隔约束，避免触发上游频次限制
   return async(api_name:string,params:Record<string,string>,fields:string)=>{
     for(let i=0;;i++){
       await wait(Math.max(0,next-Date.now()));next=Date.now()+interval

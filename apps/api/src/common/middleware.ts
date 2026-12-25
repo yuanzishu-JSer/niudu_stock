@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 
+/** /api 全路径安全响应头：禁止 MIME 嗅探并限制 Referer 外泄。 */
 export function securityHeaders(_req: Request, res: Response, next: NextFunction) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'same-origin')

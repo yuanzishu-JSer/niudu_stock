@@ -2,11 +2,18 @@ import type {PrismaClient,Prisma} from '@prisma/client'
 import {client,decode} from './tushare'
 import {dateOf,dayOf,batches,publish} from './store'
 
+/**
+ * 资金与 ETF 采集/发布：
+ * - 成交额优先用 daily_info 的交易所口径，缺失时由全市场日线汇总回退；两融按交易所写入；
+ * - ETF 采集基金列表、份额与单位净值，覆盖率择优后写入 etf 段（含每日 etfMetrics 与 DataQuality）；
+ * - 汇总数据写入 funds 段，两条 publish 在同一事务内完成。
+ */
 type Rows=ReturnType<typeof decode>
 const amount=(x:unknown)=>{
   if(x==null||x===''||!Number.isFinite(Number(x))||Number(x)<0)throw Error('无效金额或份额')
   return Number(x)
 }
+/** 仅统计沪深 A 股（剔除北交所等），amount 单位千元 -> 亿元（/1e5）；重复代码或跨日数据视为异常。 */
 export function turnover(rows:Rows,day:string){
   const seen=new Set(),totals=[0,0]
   for(const r of rows){
@@ -17,6 +24,11 @@ export function turnover(rows:Rows,day:string){
   }
   return totals.map(n=>n>0?n/100000:null)
 }
+/**
+ * 计算单日 ETF 指标：
+ * shares/navs 的 key 为 `YYYYMMDD:ts_code`；scale=nav*shares（亿元），navChangePct 相对上一交易日净值，
+ * shareChange 为份额变化（亿份）；缺任一数据时为 null。
+ */
 type Series=Map<string,number>
 export function etfRows(day:string,prior:string|undefined,codes:string[],shares:Series,navs:Series){
   const tradeDate=dateOf(day)
@@ -38,6 +50,7 @@ export async function funds(db:PrismaClient,query:ReturnType<typeof client>,end:
   const dates=[...new Set(calendar.map(r=>String(r.cal_date)))].sort()
   if(!dates.length)throw Error('资金交易日历为空')
   const previous=new Map(calendar.map(r=>[String(r.cal_date),r.pretrade_date]))
+  // 若区间首日的上一交易日与库内最近 summary 连续，沿用已存 20 日成交额以计算首日均值
   const seed=await db.fundsSummary.findMany({where:{tradeDate:{lt:dateOf(dates[0])}},orderBy:{tradeDate:'desc'},take:20})
   const history=previous.get(dates[0])===dayOf(seed[0]?.tradeDate??new Date(0))?seed.reverse().map(r=>r.amount?.toNumber()??null):[]
   const exchanges=['SH','SZ'],values=new Map<string,number>(),margin:Prisma.MarginDailyCreateManyInput[]=[]
@@ -73,6 +86,7 @@ export async function funds(db:PrismaClient,query:ReturnType<typeof client>,end:
   const codes=etfs.map(e=>e.tsCode),universe=new Set(codes),shares:Series=new Map(),navs:Series=new Map()
   if(!codes.length)throw Error('场内 ETF 列表为空')
   const range={start_date:window[0],end_date:dates[last]}
+  // Tushare 份额/净值接口按 60 只分批查询；fd_share 单位万份 -> 亿份，净值保留原单位（元）
   for(let i=0;i<codes.length;i+=60){
     const rows=await get('fund_share',{...range,ts_code:codes.slice(i,i+60).join(',')},'ts_code,trade_date,fd_share')
     for(const r of rows)if(r.fd_share!=null&&universe.has(String(r.ts_code)))shares.set(r.trade_date+':'+r.ts_code,amount(r.fd_share)/10000)
@@ -82,6 +96,7 @@ export async function funds(db:PrismaClient,query:ReturnType<typeof client>,end:
   }
   for(const nav_date of window)addNav(await query('fund_nav',{nav_date,market:'E'},'ts_code,nav_date,unit_nav'))
   const coverage=()=>window.map(day=>codes.filter(code=>shares.has(day+':'+code)&&navs.has(day+':'+code)).length)
+  // 覆盖率择优：取最后一个达到最大覆盖率 80% 的交易日，避免近期个别缺失导致整段 ETF 指标不可用
   const select=(counts:number[])=>counts.findLastIndex(n=>n>=Math.max(1,Math.ceil(Math.max(...counts)*.8)))
   const candidate=select(coverage())
   if(candidate>=0)for(const ts_code of codes){
@@ -112,6 +127,7 @@ export async function funds(db:PrismaClient,query:ReturnType<typeof client>,end:
       await batches(n,async data=>{await tx.etfNav.deleteMany({where:{tradeDate,tsCode:{in:data.map(r=>r.tsCode)}}});await tx.etfNav.createMany({data})})
       if(i>rank||!counts[i])continue
       const key={tradeDate,dataset:'etf'},quality={total:codes.length,covered:counts[i]}
+      // 不覆盖覆盖率更高的已有同日记录；窗口首日（i===0）直接跳过，避免重跑时覆盖历史完整快照
       const old=await tx.dataQuality.findUnique({where:{tradeDate_dataset:key}})
       if(old&&(i===0||old.covered>counts[i]))continue
       await tx.etfMetrics.deleteMany({where:{tradeDate}})

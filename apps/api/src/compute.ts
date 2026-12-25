@@ -2,6 +2,7 @@ import {Prisma, type PrismaClient} from '@prisma/client'
 import {engine,percentile,type Quote} from './metrics'
 import {dayOf,num,publish,batches} from './store'
 
+/** 计算单指数日度指标：收益率、年内基准、250 日区间高点与 PE 历史分位。 */
 async function indexResults(db:PrismaClient,dates:Date[]){
   const tradeDate={gte:dates[0],lte:dates.at(-1)}
   const [prices,basic]=await Promise.all([db.indexDaily.findMany({where:{tradeDate}}),db.indexDailyBasic.findMany({where:{tradeDate},orderBy:{tradeDate:'asc'}})])
@@ -12,6 +13,7 @@ async function indexResults(db:PrismaClient,dates:Date[]){
     const levels=dates.map(d=>byDay.get(+d)?.close.toNumber()),history:number[]=[]
     let base:number|undefined
     dates.forEach((date,i)=>{
+      // 跨年后以上一年最后一个交易日收盘作为 YTD 收益率基准
       if(i&&date.getUTCFullYear()!==dates[i-1].getUTCFullYear())base=levels[i-1]
       const close=levels[i],q=byDay.get(+date),v=values.get(+date)
       if(!q||!close)return
@@ -26,6 +28,12 @@ async function indexResults(db:PrismaClient,dates:Date[]){
   return results
 }
 
+/**
+ * 市场与情绪快照计算/发布：
+ * - 要求 market 采集任务 status='ok'、交易日历连续且每日行情数量与采集日志一致，否则抛错保留上次发布；
+ * - ST 区间来自 stock_name_history，与最新名称交叉校验；不可靠时 reliable=false，跳过 ST 相关口径与短线评分；
+ * - 所有指标在同一事务中整段替换写入，最后 publish('market') 原子切换发布交易日。
+ */
 export async function compute(db:PrismaClient){
   const task=await db.collectionTask.findUnique({where:{dataset:'market'}})
   if(!task)return false
@@ -45,6 +53,7 @@ export async function compute(db:PrismaClient){
     list.push([row.startDate,row.endDate]);intervals.set(row.tsCode,list)
   }
   const flagged=(code:string,day:Date)=>intervals.get(code)?.some(([a,b])=>day>=a&&(!b||day<=b))??false
+  // 以最新交易日股票名称与历史 ST 区间交叉校验；历史名称缺失或对不上时停用 ST 相关口径
   const reliable=task.reliable&&stocks.every(s=>s.status!=='L'||isST(s.name)===flagged(s.tsCode,task.end))
   const indexes=await indexResults(db,dates)
   if(!indexes.some(q=>q.tsCode!=='H00985.CSI'&&Number(q.tradeDate)===+task.end))throw Error('没有当日指数数据')
@@ -59,6 +68,7 @@ export async function compute(db:PrismaClient){
         JOIN raw_stock_limit l USING(trade_date,ts_code) WHERE q.trade_date=${tradeDate}`
     if(!rows.length||rows.length!==counts.get(+tradeDate))throw Error(dayOf(tradeDate)+' 行情不完整')
     for(const q of rows){
+      // normal 要求 ST 口径可靠且该股当日非 ST；mature 还要求上市满 60 个交易日；eligible 要求有有效涨跌停价
       const normal=reliable&&!flagged(q.code,tradeDate)
       q.mature=normal&&i>=59&&listed.get(q.code)! <= dates[i-59]
       q.eligible=normal&&q.upper!=null&&q.lower!=null

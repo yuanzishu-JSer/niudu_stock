@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { sentimentView } from '../../queries'
 import { withRelease } from '../../common/snapshot'
 
+/** 情绪域服务：与 market 共用 market 发布快照，按会员状态决定是否读取明细与趋势。 */
 @Injectable()
 export class SentimentService {
   private run(field: string, period: number, member: boolean) {

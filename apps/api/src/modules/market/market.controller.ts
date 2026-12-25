@@ -9,6 +9,7 @@ import { ZodQueryPipe } from '../../common/zod-query.pipe'
 import { COMPARISON_PERIOD, periodQuery, type PeriodQuery } from '../../common/dto'
 import { MarketService } from './market.service'
 
+/** 市场总览域接口：读取 market 发布快照；comparison 为会员专属（默认 period 1250）。 */
 @Controller('api/v1/market')
 @UseGuards(RateLimitGuard, SessionGuard, AccessGuard)
 @UseInterceptors(EnvelopeInterceptor, CacheInterceptor)
