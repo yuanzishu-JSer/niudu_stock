@@ -13,7 +13,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python-
 COPY scripts ./scripts
 USER node
 WORKDIR /site/apps/api
-CMD ["node_modules/node/bin/node","node_modules/next/dist/bin/next","start","-H","0.0.0.0"]
+ENV HOST=0.0.0.0 PORT=3000
+CMD ["node_modules/node/bin/node","dist/main.js"]
 
 FROM nginx:alpine AS web
 COPY --from=base /site/apps/web/dist/ /usr/share/nginx/html/

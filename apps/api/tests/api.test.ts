@@ -1,14 +1,16 @@
+import 'reflect-metadata'
 import { expect, test } from 'vitest'
 import { prisma as db, publish,dateOf } from '../src/store'
 import { decode } from '../src/tushare'
 import { access } from '../src/policy'
 import { engine, percentile } from '../src/metrics'
-import { initialize } from '../src/auth'
+import { initialize, resetIdentity } from '../src/auth'
 import { collect } from '../src/collect'
 import { compute } from '../src/compute'
 import { funds } from '../src/funds'
 import { fundsView } from '../src/queries'
-import { GET } from '../src/app/api/v1/[...path]/route'
+import { FundsService } from '../src/modules/funds/funds.service'
+import { createApiApp } from '../src/bootstrap'
 
 const integration=test.runIf(process.env.MYSQL_TEST==='1'&&new URL(process.env.DATABASE_URL!).pathname==='/stock_dev_prisma_test')
 integration('funds publication, guest cap and independent market-wide NAV ordering',async()=>{
@@ -25,8 +27,7 @@ integration('funds publication, guest cap and independent market-wide NAV orderi
       default:throw Error(name)
     }
   },dates[1])
-  const response=await GET(new Request('http://localhost/api/v1/funds/etf?sort=change'),{params:Promise.resolve({path:['funds','etf']})})
-  const {data}=await response.json()
+  const data = await new FundsService().etf('change', 20, 1, false) as { rows: { code: string, scale: number }[] }
   expect(data.rows).toHaveLength(10)
   expect(data.rows[0]).toMatchObject({code:codes[20],scale:21})
   const page=await fundsView(db,'etf',dateOf(dates[1]),20,true,'change',20)
@@ -81,6 +82,79 @@ integration('only complete publication replaces the previous version',async()=>{
   await publish(db,'test',d,d)
   await expect(publish(db,'test',d,dateOf('20260101'))).rejects.toThrow(/回退/)
   expect((await db.dataRelease.findUniqueOrThrow({where:{section:'test'}})).tradeDate).toEqual(d)
+})
+
+integration('HTTP end-to-end keeps envelope, cache, member/admin access and rate limit',async()=>{
+  const app=await createApiApp({logger:false})
+  const savedUrl=process.env.BETTER_AUTH_URL
+  const savedSecret=process.env.BETTER_AUTH_SECRET
+  const email='http-e2e@example.org'
+  try{
+    await app.listen(0,'127.0.0.1')
+    const base=await app.getUrl()
+    process.env.BETTER_AUTH_URL=base
+    if(!savedSecret?.trim())process.env.BETTER_AUTH_SECRET='http-e2e-only-secret-0123456789abcdef0123456789abcdef'
+    resetIdentity()
+    const get=(path:string,cookie='')=>fetch(base+path,{headers:cookie?{cookie}:{}})
+    await db.user.deleteMany({where:{email}})
+    const health=await get('/api/v1/health')
+    expect(health.status).toBe(200)
+    expect(health.headers.get('cache-control')).toBe('private, no-store')
+    expect(await health.json()).toEqual({code:0,message:'success',data:{status:'ok'}})
+
+    const overview=await get('/api/v1/market/overview')
+    expect(overview.status).toBe(200)
+    expect(overview.headers.get('cache-control')).toBe('public, max-age=60')
+    expect(overview.headers.get('vary')).toBe('Cookie')
+    const body=await overview.json()
+    expect(body.code).toBe(0)
+    expect(body.message).toBe('success')
+    expect(body.data.date).toBe('20250102')
+
+    expect((await get('/api/v1/market/unknown')).status).toBe(404)
+    const bad=await get('/api/v1/funds/etf?sort=bad')
+    expect(bad.status).toBe(400)
+    expect(await bad.json()).toEqual({code:400,message:'参数无效',data:null})
+    const guest=await get('/api/v1/market/history?period=21')
+    expect(guest.status).toBe(401)
+    expect(await guest.json()).toEqual({code:401,message:'请登录后查看',data:null})
+    expect((await get('/api/v1/admin/users')).status).toBe(401)
+
+    const signup=await fetch(base+'/api/auth/sign-up/email',{method:'POST',headers:{'content-type':'application/json',origin:base},body:JSON.stringify({name:'E2E',email,password:'e2e-password-123'})})
+    expect(signup.status).toBe(200)
+    const cookie=signup.headers.get('set-cookie')!.split(';')[0]
+    const member=await get('/api/v1/market/history?period=21',cookie)
+    expect(member.status).toBe(200)
+    expect(member.headers.get('cache-control')).toBe('private, no-store')
+    expect(member.headers.get('vary')).toBe('Cookie')
+    expect((await member.json()).code).toBe(0)
+    const memberOverview=await get('/api/v1/market/overview',cookie)
+    expect(memberOverview.status).toBe(200)
+    expect(memberOverview.headers.get('cache-control')).toBe('private, no-store')
+    expect(memberOverview.headers.get('vary')).toBe('Cookie')
+    const forbidden=await get('/api/v1/admin/users',cookie)
+    expect(forbidden.status).toBe(403)
+    expect(await forbidden.json()).toEqual({code:403,message:'需要管理员权限',data:null})
+    const signout=await fetch(base+'/api/auth/sign-out',{method:'POST',headers:{origin:base,cookie}})
+    expect(signout.status).toBe(200)
+    expect((await get('/api/v1/market/history?period=21',cookie)).status).toBe(401)
+
+    const minute=Math.floor(Date.now()/60000)
+    const codes:number[]=[]
+    for(let i=0;i<61;i++)codes.push((await get('/api/v1/market/history?period=21')).status)
+    if(Math.floor(Date.now()/60000)===minute){
+      expect(codes.at(-1)).toBe(429)
+      expect(codes.filter(c=>c===429).length).toBeGreaterThan(0)
+    }
+  }finally{
+    resetIdentity()
+    if(savedUrl===undefined)delete process.env.BETTER_AUTH_URL
+    else process.env.BETTER_AUTH_URL=savedUrl
+    if(savedSecret===undefined)delete process.env.BETTER_AUTH_SECRET
+    else process.env.BETTER_AUTH_SECRET=savedSecret
+    try{await db.user.deleteMany({where:{email}})}catch{}
+    await app.close()
+  }
 })
 test('response uses provider field order and rejects truncated records',()=>{
   expect(decode({code:0,data:{fields:['close','code'],items:[[12,'A']]}})).toEqual([{code:'A',close:12}])

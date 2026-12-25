@@ -3,7 +3,7 @@
 A 股市场观察站。同一个仓库包含两个平级子项目：
 
 - `apps/web`：Vue 3 + Vite + TypeScript（总览、资金、情绪）。
-- `apps/api`：Next.js Route Handlers、Better Auth 及独立的 Tushare 采集和指标计算任务。
+- `apps/api`：NestJS HTTP 服务（`/api/v1` 数据接口、Better Auth 认证）及独立的 Tushare 采集和指标计算任务。
 - `scripts/`：Python 3.10+ 权限和覆盖验证工具，以及独立资金导出脚本（手动运行时写入 `.cache/funds.json`）。日常采集使用 `apps/api` 的 TypeScript 任务。
 - `docs/`：设计与数据口径文档；`deploy/` 预留部署配置。
 

@@ -15,4 +15,12 @@ export async function initialize(test=false){
   return {auth:betterAuth(options)}
 }
 let instance:ReturnType<typeof initialize>|undefined
-export function identity(){return instance??=initialize()}
+export function identity(){
+  if(!instance){
+    const current=initialize()
+    instance=current
+    current.catch(()=>{if(instance===current)instance=undefined})
+  }
+  return instance
+}
+export function resetIdentity(){instance=undefined}

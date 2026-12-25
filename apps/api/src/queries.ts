@@ -41,17 +41,21 @@ export async function sentimentView(db:Tx,field:string,date:Date,period:number,m
   const scores=await db.marketSentiment.findMany({where})
   const details=member?await db.marketLimit.findMany({where}):[]
   const trends=member?await db.marketTrend.findMany({where}):[]
+  const scoreMap=new Map(scores.map(s=>[+s.tradeDate+':'+s.kind,s]))
+  const detailMap=new Map(details.map(l=>[+l.tradeDate,l]))
+  const trendMap=new Map<number,typeof trends>()
+  for(const t of trends){const k=+t.tradeDate,arr=trendMap.get(k)??[];arr.push(t);trendMap.set(k,arr)}
   const rows=width.map(({tradeDate,netAdvance})=>{
     const score=(kind:string)=>{
-      const s=scores.find(v=>+v.tradeDate===+tradeDate&&v.kind===kind)
+      const s=scoreMap.get(+tradeDate+':'+kind)
       if(!s)return null
       const base={grade:s.grade,score:s.score}
       return member?{...base,raw:[s.raw1,s.raw2,s.raw3].map(num),ranks:[s.rank1,s.rank2,s.rank3].map(num)}:base
     }
     const base={date:dayOf(tradeDate),market:score('market'),short:score('short')}
-    const l=details.find(v=>+v.tradeDate===+tradeDate)
+    const l=detailMap.get(+tradeDate)
     const detail=l?{...l,brokenRate:num(l.brokenRate),sealRate:num(l.sealRate),promotionRate:num(l.promotionRate)}:null
-    const t=trends.filter(v=>+v.tradeDate===+tradeDate)
+    const t=trendMap.get(+tradeDate)??[]
     const trend={netAdvance,maAbovePct:Object.fromEntries(t.map(v=>[v.period,num(v.ma)])),netNewHighPct:Object.fromEntries(t.map(v=>[v.period,num(v.net)])),breakouts:Object.fromEntries(t.map(v=>[v.period,{n:v.n,above:v.above,high:v.high,low:v.low}]))}
     return {...base,detail:member?detail:undefined,trend:member?trend:undefined}
   })
@@ -74,8 +78,9 @@ export async function fundsView(db:Tx,field:string,date:Date,period:number,membe
     const column=member&&sort==='change'?'navChangePct':'scale'
     const metrics=await db.etfMetrics.findMany({where:{tradeDate,[column]:{not:null}},orderBy:[{[column]:'desc'},{tsCode:'asc'}],skip:member?(page-1)*limit:0,take:member?limit:Math.min(10,limit)})
     const info=await db.etf.findMany({where:{tsCode:{in:metrics.map(r=>r.tsCode)}}})
+    const infoMap=new Map(info.map(e=>[e.tsCode,e]))
     const rows=metrics.map(r=>{
-      const etf=info.find(e=>e.tsCode===r.tsCode)!
+      const etf=infoMap.get(r.tsCode)!
       return {code:r.tsCode,name:etf.name,type:etf.type,nav:num(r.nav),scale:num(r.scale),navChangePct:num(r.navChangePct)}
     })
     return {date:iso(tradeDate),total:quality.total,covered:quality.covered,rows}
@@ -86,15 +91,17 @@ export async function fundsView(db:Tx,field:string,date:Date,period:number,membe
   if(field==='overview')return {dates:days.map(d=>iso(d.tradeDate)),amount:num(days.at(-1)!.amount),relative:num(days.at(-1)!.relative)}
   if(field==='turnover'){
     const amounts=await db.marketTurnover.findMany({where:{tradeDate}})
+    const amountMap=new Map(amounts.map(r=>[+r.tradeDate+':'+r.exchange,r]))
     return days.map(d=>{
-      const get=(exchange:string)=>num(amounts.find(r=>+r.tradeDate===+d.tradeDate&&r.exchange===exchange)?.amount)
+      const get=(exchange:string)=>num(amountMap.get(+d.tradeDate+':'+exchange)?.amount)
       return {date:iso(d.tradeDate),sh:get('SH'),sz:get('SZ'),average:num(d.average)}
     })
   }
   const margins=await db.marginDaily.findMany({where:{tradeDate}})
+  const marginMap=new Map(margins.map(r=>[+r.tradeDate+':'+r.exchange,r]))
   const rows=days.map(d=>{
     const get=(exchange:string)=>{
-      const r=margins.find(r=>+r.tradeDate===+d.tradeDate&&r.exchange===exchange)
+      const r=marginMap.get(+d.tradeDate+':'+exchange)
       return r?{balance:num(r.balance),buy:num(r.buy),repay:num(r.repay)}:null
     }
     return {date:iso(d.tradeDate),sh:get('SH'),sz:get('SZ')}

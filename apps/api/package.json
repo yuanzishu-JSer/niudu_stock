@@ -1,11 +1,13 @@
 {
   "name": "mini-stock-api",
   "private": true,
-  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
-    "dev": "next dev --webpack -H 127.0.0.1",
-    "start": "next start -H 127.0.0.1",
-    "build": "prisma generate && next build --webpack",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "build": "prisma generate && nest build",
     "test": "vitest run",
     "test:mysql": "node test-mysql.mjs",
     "job": "node --import tsx src/job.ts",
@@ -19,20 +21,26 @@
     "status": "npm run job -- status"
   },
   "dependencies": {
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/platform-express": "^12.0.2",
     "@prisma/client": "6.19",
     "@types/node": "^22.20.8",
-    "@types/react": "^19.3.4",
     "better-auth": "^1.7.32",
     "concurrently": "^10.1.0",
     "dotenv": "^18.0.10",
-    "next": "^16.5.3",
     "node": "^22.24.0",
     "prisma": "6.19",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.1.0",
+    "@nestjs/schematics": "^12.0.0",
+    "@types/express": "^5.0.0"
   }
 }
